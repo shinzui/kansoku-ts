@@ -58,7 +58,7 @@ build:
 
 test:
     bun test
-    just test-no-dom test/ssr packages/kansoku-js/test/ssr packages/kansoku-react/test/ssr
+    just test-no-dom test/ssr packages/kansoku-js/test/ssr packages/kansoku-react/test/ssr examples/mcp-server
 
 test-no-dom +paths:
     KANSOKU_TEST_NO_DOM=1 bun test {{paths}}

@@ -1,4 +1,5 @@
 import { strict as assert } from "node:assert"
+import { setTimeout as delay } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 
 import { Client, ProtocolError, StreamableHTTPClientTransport } from "@modelcontextprotocol/client"
@@ -19,6 +20,8 @@ function client(name: string, stateless = false) {
 export async function invoke(target: Client, checkUnknown = true) {
   const listed = await target.listTools()
   const regular = await target.callTool({ name: "search", arguments: { fixture: "success" } })
+  // Keep the browser journey's calls on distinct occurrence timestamps.
+  if (!checkUnknown) await delay(5)
   const failed = await target.callTool({ name: "search", arguments: { fixture: "failure" } })
   assert.equal(regular.isError, undefined)
   assert.equal(failed.isError, true)

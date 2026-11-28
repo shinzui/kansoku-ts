@@ -38,6 +38,7 @@
     "test": "bun test"
   },
   "devDependencies": {
+    "@kansoku-internal/delivery": "workspace:*",
     "web-vitals": "6.2.3"
   },
   "engines": {

@@ -1,5 +1,9 @@
 # Bundle Update Log
 
+## 2026-11-28
+
+- **Update**: ADR-6 adds the separate Node MCP package and internal retry sharing.
+
 ## 2026-11-07
 
 - **Update**: ADR-7: record verified OIDC publication and explicit GitHub cache backend for the validator.

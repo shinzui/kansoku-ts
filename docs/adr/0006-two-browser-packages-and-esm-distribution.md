@@ -1,11 +1,11 @@
 ---
 type: Architecture Decision Record
 title: Two browser packages and ESM distribution
-description: Publish a dependency-free browser SDK and a thin React binding with a deferred browser measurement file.
+description: Publish separate browser, React and Node MCP packages with a shared internal delivery classifier.
 docId: ADR-6
 status: Accepted
 date: 2026-10-14
-timestamp: 2026-11-07T19:30:00Z
+timestamp: 2026-11-28T19:51:09Z
 generated:
   by: process:codex
   at: 2026-10-15T04:18:00Z
@@ -21,11 +21,11 @@ contracts, while browser applications must never receive metrics service tokens.
 
 ## Decision
 
-Publish exactly kansoku-js and kansoku-react. Keep envelope, validation, queue, transport
+Publish kansoku-js and kansoku-react for browser applications. Keep envelope, validation, queue, transport
 and retry modules free of DOM imports and module-scope browser access. React delegates to
 the browser client. Both packages have no runtime dependencies; React and kansoku-js are
 peers of the binding. Exclude metrics clients, replay, click/form capture, flag evaluation,
-Node producers and other framework bindings from this initiative.
+other framework bindings from the browser SDK initiative.
 
 Build a minified ESM entry bundle with a linked source map and declaration set, with types and default export conditions.
 Use explicit .js relative imports in declarations. Declare Node >=20.19.0 for require(esm)
@@ -84,3 +84,21 @@ build into that file. Published runtime dependencies remain empty. Keep the modu
 of SDK runtime imports to avoid shared chunks. Ship upstream's Apache-2.0 license in
 THIRD_PARTY_NOTICES because minification removes the source header. Declarations and package
 checks cover the complete distribution; downstream bundlers may re-split the dynamic import.
+
+## Node MCP instrumentation
+
+Publish `kansoku-mcp` as a separate Node ESM package. It owns the agent-source
+envelope, server-held write credential, bounded in-memory delivery, and adapter
+lifecycle. The browser packages keep their browser envelope and budgets.
+Compile the response classifier and retry-delay calculation from the private
+workspace into both producers. This keeps distribution independent and shares
+the same acknowledgement and retry semantics.
+
+The MCP adapter observes an application-owned dispatcher at a supported public
+handler boundary. It avoids private SDK maps. The sample uses scoped analytics
+sessions and verifies the official SDK over stdio and Streamable HTTP. The Node
+package is outside the browser gzip budgets. Verify its packed ESM artifact in
+Node in addition to the browser and React package checks.
+
+The producer contract comes from
+`mori://shinzui/kansoku/plans/77-accept-and-publish-the-mcp-analytics-event-contract`.

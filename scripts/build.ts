@@ -25,7 +25,7 @@ const result = await Bun.build({
   entrypoints: [resolve(directory, "src/index.ts")],
   splitting: manifest.name === "kansoku-js",
   outdir: resolve(directory, "dist"),
-  target: "browser",
+  target: manifest.name === "kansoku-mcp" ? "node" : "browser",
   format: "esm",
   naming: { entry: "index.js", chunk: "[name]-[hash].js" },
   sourcemap: "linked",

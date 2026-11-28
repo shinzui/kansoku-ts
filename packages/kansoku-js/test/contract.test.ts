@@ -146,7 +146,7 @@ test("activity contracts preserve closed window/cohort choices and common popula
 })
 
 test("catalog and source pin carry the governed contract", async () => {
-  expect(catalog.catalogVersion).toBe(5)
+  expect(catalog.catalogVersion).toBe(6)
   expect([...IDENTIFIER_KINDS] as string[]).toEqual(catalog.identifierKinds)
   expect(catalog.service).toBe("kansoku")
   expect(Object.keys(catalog.events)).toEqual([
@@ -157,6 +157,11 @@ test("catalog and source pin carry the governed contract", async () => {
     "group",
     "identify",
     "identify_once",
+    "mcp_initialize",
+    "mcp_missing_capability",
+    "mcp_tool_call",
+    "mcp_tools_list",
+    "mcp_unknown_tool",
     "page_leave",
     "page_view",
     "payment_completed",

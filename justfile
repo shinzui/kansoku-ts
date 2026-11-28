@@ -17,6 +17,8 @@ typecheck: build
     tsc --noEmit -p tsconfig.json
     tsc --noEmit -p packages/kansoku-js/tsconfig.json
     tsc --noEmit -p packages/kansoku-react/tsconfig.json
+    tsc --noEmit -p packages/kansoku-mcp/tsconfig.json
+    tsc --noEmit -p examples/mcp-server/tsconfig.json
     tsc --noEmit -p examples/vanilla-vite/tsconfig.json
     tsc --noEmit -p examples/react-vite/tsconfig.json
 
@@ -47,10 +49,12 @@ package-smoke: build
     bun packages/kansoku-js/scripts/smoke.ts
     NODE_ENV=development node packages/kansoku-react/scripts/smoke.mjs
     NODE_ENV=production node packages/kansoku-react/scripts/smoke.mjs
+    bun scripts/mcp-package-smoke.ts
 
 build:
     bun scripts/build.ts packages/kansoku-js
     bun scripts/build.ts packages/kansoku-react
+    bun scripts/build.ts packages/kansoku-mcp
 
 test:
     bun test
@@ -103,8 +107,10 @@ test-smoke: build
 check-packages: build
     bun x --no-install publint packages/kansoku-js
     bun x --no-install publint packages/kansoku-react
+    bun x --no-install publint packages/kansoku-mcp
     bun x --no-install attw --pack --profile esm-only packages/kansoku-js
     bun x --no-install attw --pack --profile esm-only packages/kansoku-react
+    bun x --no-install attw --pack --profile esm-only packages/kansoku-mcp
 
 check-size: build
     bun scripts/check-size.ts

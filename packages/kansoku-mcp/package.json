@@ -1,0 +1,33 @@
+{
+  "name": "kansoku-mcp",
+  "version": "0.1.0",
+  "description": "Node instrumentation for Kansoku MCP analytics",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shinzui/kansoku-ts.git",
+    "directory": "packages/kansoku-mcp"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "devDependencies": {
+    "@kansoku-internal/delivery": "workspace:*"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

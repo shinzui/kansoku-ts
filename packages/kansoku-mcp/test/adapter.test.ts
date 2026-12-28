@@ -1,6 +1,11 @@
 import { expect, test } from "bun:test"
 
-import { createMcpAnalytics, type BatchFetch } from "../src/index.js"
+import {
+  createMcpAnalytics,
+  type BatchFetch,
+  type ErrorKind,
+  type McpAnalyticsOptions,
+} from "../src/index.js"
 
 function config(fetch: BatchFetch) {
   return {
@@ -122,4 +127,115 @@ test("bounds pending work and close while the collector is unavailable", async (
   expect(analytics.close()).toBe(closing)
   await closing
   expect(analytics.droppedCount()).toBe(2)
+})
+
+function captureCalls(options: Pick<McpAnalyticsOptions, "classifyError" | "classifyResult">) {
+  const properties: Array<Record<string, unknown>> = []
+  const analytics = createMcpAnalytics({
+    ...config(async (_input, init) => {
+      const batch = JSON.parse(String(init?.body)) as Array<{ properties: Record<string, unknown> }>
+      properties.push(...batch.map((event) => event.properties))
+      return accept(batch.length)
+    }),
+    ...options,
+  })
+  return { analytics, properties }
+}
+
+test("categorizes returned tool errors from the original result, sync and async", async () => {
+  const seen: unknown[] = []
+  const { analytics, properties } = captureCalls({
+    classifyResult(result) {
+      seen.push(result)
+      return "permission"
+    },
+  })
+  const denied = { isError: true, content: [{ type: "text", text: "private result sentinel" }] }
+  const sync = analytics.wrapCall(
+    () => "search",
+    () => denied,
+  )
+  const async = analytics.wrapCall(
+    () => "search",
+    async () => denied,
+  )
+  expect(sync()).toBe(denied)
+  expect(await async()).toBe(denied)
+  await analytics.close()
+  expect(seen).toHaveLength(2)
+  expect(seen[0]).toBe(denied)
+  expect(seen[1]).toBe(denied)
+  expect(properties).toHaveLength(2)
+  for (const entry of properties)
+    expect(entry).toMatchObject({ outcome: "tool_error", errorKind: "permission" })
+  expect(JSON.stringify(properties)).not.toContain("sentinel")
+})
+
+test("omits the category for a returned tool error without a recognized one", async () => {
+  const classifiers: Array<McpAnalyticsOptions["classifyResult"]> = [
+    undefined,
+    () => undefined,
+    // An untyped caller can return anything.
+    () => "private category sentinel" as ErrorKind,
+  ]
+  for (const classifyResult of classifiers) {
+    const { analytics, properties } = captureCalls({ classifyResult })
+    analytics.wrapCall(
+      () => "search",
+      () => ({ isError: true }),
+    )()
+    await analytics.close()
+    expect(properties).toHaveLength(1)
+    expect(properties[0]).toHaveProperty("outcome", "tool_error")
+    expect(properties[0]).not.toHaveProperty("errorKind")
+  }
+})
+
+test("consults classifyResult only for completed tool errors", async () => {
+  const seen: unknown[] = []
+  const { analytics, properties } = captureCalls({
+    classifyError: () => "rate_limited",
+    classifyResult(result) {
+      seen.push(result)
+      return "internal"
+    },
+  })
+  const failure = new Error("thrown")
+  const invoke = analytics.wrapCall(
+    (variant: string) => (variant === "unknown" ? undefined : "search"),
+    (variant: string) => {
+      if (variant === "throw") throw failure
+      if (variant === "pending") return { resultType: "input_required", isError: true }
+      return { isError: variant === "unknown" }
+    },
+  )
+  invoke("success")
+  invoke("unknown")
+  invoke("pending")
+  expect(() => invoke("throw")).toThrow(failure)
+  await analytics.close()
+  expect(seen).toHaveLength(0)
+  expect(properties).toHaveLength(3)
+  // Kansoku rejects a success that carries an errorKind.
+  expect(properties[0]).toHaveProperty("outcome", "success")
+  expect(properties[0]).not.toHaveProperty("errorKind")
+  expect(properties[1]).toEqual({})
+  expect(properties[2]).toMatchObject({ outcome: "protocol_error", errorKind: "rate_limited" })
+})
+
+test("preserves the tool result and counts a drop when classifyResult throws", async () => {
+  const { analytics, properties } = captureCalls({
+    classifyResult() {
+      throw new Error("classifier failed")
+    },
+  })
+  const result = { isError: true }
+  const invoke = analytics.wrapCall(
+    () => "search",
+    () => result,
+  )
+  expect(invoke()).toBe(result)
+  await analytics.close()
+  expect(properties).toHaveLength(0)
+  expect(analytics.droppedCount()).toBe(1)
 })

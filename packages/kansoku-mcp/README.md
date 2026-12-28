@@ -22,9 +22,19 @@ Register `observeTool` at the public request-handler boundary. Return a register
 name from the resolver or `undefined` for an unknown dispatch target. Supply the
 original dispatcher and its optional trusted attribution. The wrapper preserves
 the return value and thrown error. Allow this function to observe the final
-dispatcher result before response serialization. A returned tool error contributes
-a failed call with an unreported error category. A thrown error can carry an
-operator-selected category through `classifyError`.
+dispatcher result before response serialization. A thrown error can carry an
+operator-selected category through `classifyError`. A returned tool error
+(`isError: true`) can carry one through `classifyResult`, which receives the
+dispatcher's result. Without a recognized category, a returned tool error
+contributes a failed call with an unreported error category. Only the category
+leaves the process. An observation whose classifier throws is dropped and counted.
+
+```typescript
+const analytics = createMcpAnalytics({
+  // ...
+  classifyResult: (result) => (isAccessDenied(result) ? "permission" : undefined),
+})
+```
 
 Create an analytics session with `newSession()` only when your application can
 establish a session. Pass the returned context through your dispatch and discovery

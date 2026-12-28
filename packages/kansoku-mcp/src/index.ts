@@ -50,7 +50,10 @@ export interface McpAnalyticsOptions extends DeliveryOptions {
     intentTag?: LabelMap
     capabilityTag?: LabelMap
   }
+  /** Categorizes a thrown error. */
   classifyError?: (error: unknown) => ErrorKind | undefined
+  /** Categorizes a returned result with `isError: true`. */
+  classifyResult?: (result: unknown) => ErrorKind | undefined
 }
 
 interface Observation {
@@ -112,7 +115,7 @@ function isIntermediate(value: unknown) {
 }
 
 export function createMcpAnalytics(options: McpAnalyticsOptions): McpAnalytics {
-  const { server, serverVersion, labels, classifyError, writeKey } = options
+  const { server, serverVersion, labels, classifyError, classifyResult, writeKey } = options
   const base = new URL(options.endpoint)
   if (!["http:", "https:"].includes(base.protocol) || base.username || base.password)
     throw new TypeError("MCP analytics requires an HTTP(S) endpoint")
@@ -176,6 +179,11 @@ export function createMcpAnalytics(options: McpAnalyticsOptions): McpAnalytics {
     const selected = classifyError?.(error)
     if (selected && errors.includes(selected)) return selected
     return resultField(error, "name") === "TimeoutError" ? "timeout" : "other"
+  }
+
+  function resultErrorKind(result: unknown): ErrorKind | undefined {
+    const selected = classifyResult?.(result)
+    return selected && errors.includes(selected) ? selected : undefined
   }
 
   return {
@@ -251,6 +259,11 @@ export function createMcpAnalytics(options: McpAnalyticsOptions): McpAnalytics {
                 : resultField(result, "isError") === true
                   ? "tool_error"
                   : "success"
+            const kind = failure
+              ? errorKind(failure.error, cancelled === true)
+              : outcome === "tool_error"
+                ? resultErrorKind(result)
+                : undefined
             const intentTag = lookup(labels?.intentTag, attribution.intentTag)
             capture(
               "mcp_tool_call",
@@ -258,7 +271,7 @@ export function createMcpAnalytics(options: McpAnalyticsOptions): McpAnalytics {
                 toolName: tool,
                 durationMs,
                 outcome,
-                ...(failure ? { errorKind: errorKind(failure.error, cancelled === true) } : {}),
+                ...(kind ? { errorKind: kind } : {}),
                 ...(intentTag ? { intentTag } : {}),
               },
               attribution,

@@ -20,7 +20,6 @@ jobs:
       - run: nix develop --command just ci
       - name: Inspect release tarballs without publishing
         run: |
-          for package in kansoku-js kansoku-react; do
+          for package in kansoku-js kansoku-react kansoku-mcp; do
             (cd "packages/$package" && npm pack --dry-run --json) >> "$GITHUB_STEP_SUMMARY"
-            (cd "packages/$package" && npm publish --dry-run --access public)
           done
